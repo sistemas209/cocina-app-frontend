@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CocinaApp — Empleados</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --primary: #FF6B35; --dark: #1a1a2e; --muted: #6b7280; --border: #e5e7eb; --bg: #faf9f7; }
+
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 240px; background: var(--dark); padding: 28px 20px; display: flex; flex-direction: column; position: fixed; height: 100vh; }
+        .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 22px; color: white; margin-bottom: 40px; padding-left: 8px; }
+        .sidebar-logo span { color: var(--primary); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; text-decoration: none; }
+        .nav-item:hover, .nav-item.active { background: rgba(255,107,53,0.15); color: white; }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+        .sidebar-footer { margin-top: auto; }
+        .logout-btn { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.4); font-size: 14px; cursor: pointer; transition: all 0.2s; background: none; border: none; font-family: 'DM Sans', sans-serif; width: 100%; }
+        .logout-btn:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+
+        /* Main */
+        .main-content { margin-left: 240px; flex: 1; padding: 36px; }
+        .page-header { margin-bottom: 32px; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 30px; color: var(--dark); margin-bottom: 6px; }
+        .page-header p { color: var(--muted); font-size: 14px; }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+
+        /* Form card */
+        .form-card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        }
+
+        .form-card h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .input-group { margin-bottom: 18px; }
+        .input-group label { display: block; font-size: 13px; font-weight: 600; color: var(--dark); margin-bottom: 7px; }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--dark);
+            background: white;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255,107,53,0.12);
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input { padding-right: 110px; }
+
+        .generate-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .generate-btn:hover { background: #e85520; }
+
+        .password-hint {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 6px;
+        }
+
+        .btn-primary:hover { background: #e85520; transform: translateY(-1px); }
+        .btn-primary:disabled { background: #d1d5db; cursor: not-allowed; transform: none; }
+
+        .error-msg { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+        .success-msg { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+
+        /* Table card */
+        .table-card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        }
+
+        .table-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table-header h3 { font-family: 'Playfair Display', serif; font-size: 20px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+        td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
+        tr:last-child td { border: none; }
+        tr:hover td { background: #fafafa; }
+
+        .role-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: rgba(255,107,53,0.1); color: var(--primary); }
+
+        .delete-btn { background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background 0.2s; }
+        .delete-btn:hover { background: #fef2f2; }
+
+        @media (max-width: 1024px) { .content-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 20px; } }
+    </style>
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">M<span>codigo</span></div>
+        <nav>
+            <div class="nav-item" onclick="window.location.href='dashboard.html'"><span class="nav-icon">📊</span> Dashboard</div>
+            <div class="nav-item" onclick="window.location.href='../cocina/pedidos.html'"><span class="nav-icon">🍽️</span> Pedidos</div>
+            <div class="nav-item" onclick="window.location.href='../cliente/menu.html'"><span class="nav-icon">📋</span> Menú</div>
+            <div class="nav-item active"><span class="nav-icon">👥</span> Empleados</div>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="cerrarSesion()"><span>🚪</span> Cerrar sesión</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <h1>Empleados</h1>
+            <p>Da de alta al personal de cocina y asigna sus accesos</p>
+        </div>
+
+        <div class="content-grid">
+            <!-- Formulario -->
+            <div class="form-card">
+                <h3>➕ Nuevo Empleado</h3>
+
+                <div class="error-msg" id="errorMsg"></div>
+                <div class="success-msg" id="successMsg"></div>
+
+                <div class="input-group">
+                    <label>Número de Empleado</label>
+                    <input type="text" id="numEmpleado" placeholder="Ej: EMP-001" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Nombre completo</label>
+                    <input type="text" id="nombre" placeholder="Ej: Juan García" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Correo</label>
+                    <input type="email" id="correo" placeholder="empleado@correo.com" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Rol</label>
+                    <select id="rol">
+                        <option value="COCINA">🍳 Cocina</option>
+                        <option value="ADMIN">⚙️ Administrador</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>Contraseña</label>
+                    <div class="password-field">
+                        <input type="text" id="password" placeholder="Contraseña del empleado" required>
+                        <button class="generate-btn" onclick="generarPassword()">🔀 Generar</button>
+                    </div>
+                    <p class="password-hint">Comparte esta contraseña con el empleado</p>
+                </div>
+
+                <button class="btn-primary" id="submitBtn" onclick="crearEmpleado()">
+                    Dar de Alta
+                </button>
+            </div>
+
+            <!-- Tabla de empleados -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3>Personal registrado</h3>
+                    <button onclick="cargarEmpleados()" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;">↻ Actualizar</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N° Empleado</th>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th>Rol</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="empleadosTable">
+                        <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const API = "https://cocina-app-backend-production.up.railway.app";
+
+    window.onload = cargarEmpleados;
+
+    function generarPassword() {
+        const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+        let pass = "";
+        for (let i = 0; i < 8; i++) {
+            pass += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.getElementById("password").value = pass;
+    }
+
+    async function crearEmpleado() {
+        const numEmpleado = document.getElementById("numEmpleado").value.trim();
+        const nombre = document.getElementById("nombre").value.trim();
+        const correo = document.getElementById("correo").value.trim();
+        const rol = document.getElementById("rol").value;
+        const password = document.getElementById("password").value.trim();
+
+        const errorMsg = document.getElementById("errorMsg");
+        const successMsg = document.getElementById("successMsg");
+        const btn = document.getElementById("submitBtn");
+
+        errorMsg.style.display = "none";
+        successMsg.style.display = "none";
+
+        if (!numEmpleado || !nombre || !correo || !password) {
+            errorMsg.textContent = "Por favor completa todos los campos.";
+            errorMsg.style.display = "block";
+            return;
+        }
+
+        btn.textContent = "Registrando...";
+        btn.disabled = true;
+
+        try {
+            const response = await fetch(`${API}/empleado`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ numEmpleado, nombre, correo, rol, password })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                errorMsg.textContent = data.error || "Error al registrar empleado";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            successMsg.textContent = `✅ Empleado "${nombre}" registrado con contraseña: ${password}`;
+            successMsg.style.display = "block";
+
+            // Limpiar formulario
+            document.getElementById("numEmpleado").value = "";
+            document.getElementById("nombre").value = "";
+            document.getElementById("correo").value = "";
+            document.getElementById("password").value = "";
+
+            cargarEmpleados();
+
+        } catch (error) {
+            errorMsg.textContent = "No se pudo conectar con el servidor.";
+            errorMsg.style.display = "block";
+        } finally {
+            btn.textContent = "Dar de Alta";
+            btn.disabled = false;
+        }
+    }
+
+    async function cargarEmpleados() {
+        try {
+            const response = await fetch(`${API}/empleados`);
+            const data = await response.json();
+            const tbody = document.getElementById("empleadosTable");
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">No hay empleados registrados</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = data.map(e => `
+                <tr>
+                    <td><strong>${e.num_empleado || "—"}</strong></td>
+                    <td>${e.nombre}</td>
+                    <td style="color:var(--muted);font-size:13px">${e.correo}</td>
+                    <td><span class="role-badge">${e.rol}</span></td>
+                    <td><button class="delete-btn" onclick="eliminarEmpleado(${e.id_empleado})" title="Eliminar">🗑</button></td>
+                </tr>
+            `).join("");
+        } catch (e) {
+            document.getElementById("empleadosTable").innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted)">Error al cargar empleados</td></tr>`;
+        }
+    }
+
+    async function eliminarEmpleado(id) {
+        if (!confirm("¿Eliminar este empleado?")) return;
+        try {
+            await fetch(`${API}/empleado/${id}`, { method: "DELETE" });
+            cargarEmpleados();
+        } catch (e) {
+            alert("Error al eliminar");
+        }
+    }
+
+    function cerrarSesion() {
+        localStorage.clear();
+        window.location.href = "../Login/login.html";
+    }
+</script>
+
+</body>
+</html>

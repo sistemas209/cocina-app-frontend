@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mcodigo — Dashboard Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --primary: #FF6B35; --dark: #1a1a2e; --muted: #6b7280; --border: #e5e7eb; --bg: #faf9f7; }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; }
+        .layout { display: flex; min-height: 100vh; }
+        .sidebar { width: 240px; background: var(--dark); padding: 28px 20px; display: flex; flex-direction: column; position: fixed; height: 100vh; }
+        .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 22px; color: white; margin-bottom: 40px; padding-left: 8px; }
+        .sidebar-logo span { color: var(--primary); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; text-decoration: none; }
+        .nav-item:hover, .nav-item.active { background: rgba(255,107,53,0.15); color: white; }
+        .nav-item.active { color: var(--primary); }
+        .nav-icon { font-size: 18px; width: 22px; text-align: center; }
+        .sidebar-footer { margin-top: auto; }
+        .logout-btn { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.4); font-size: 14px; cursor: pointer; transition: all 0.2s; background: none; border: none; font-family: 'DM Sans', sans-serif; width: 100%; }
+        .logout-btn:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+        .main-content { margin-left: 240px; flex: 1; padding: 36px; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+        .page-header h1 { font-family: 'Playfair Display', serif; font-size: 30px; color: var(--dark); }
+        .page-header .date { font-size: 14px; color: var(--muted); }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; background: white; border: 1.5px solid var(--border); color: var(--dark); padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .back-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .logout-header-btn { display: inline-flex; align-items: center; gap: 8px; background: #fef2f2; border: 1.5px solid #fecaca; color: #dc2626; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .logout-header-btn:hover { background: #dc2626; color: white; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 32px; }
+        .stat-card { background: white; border-radius: 14px; padding: 22px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); position: relative; overflow: hidden; }
+        .stat-card::after { content: attr(data-icon); position: absolute; font-size: 60px; right: -10px; bottom: -10px; opacity: 0.08; }
+        .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .stat-value { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--dark); font-weight: 700; }
+        .stat-card.highlight { background: var(--primary); }
+        .stat-card.highlight .stat-label, .stat-card.highlight .stat-value { color: white; }
+        .section-card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .section-title { font-family: 'Playfair Display', serif; font-size: 20px; }
+        .refresh-btn { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; }
+        .refresh-btn:hover { background: #ffe4d8; border-color: var(--primary); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+        td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
+        tr:last-child td { border: none; }
+        tr:hover td { background: #fafafa; }
+        .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+        .badge-pending { background: #fff3cd; color: #92400e; }
+        .badge-done { background: #d1fae5; color: #065f46; }
+        @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 20px; } .stats-grid { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">M<span>codigo</span></div>
+        <nav>
+            <div class="nav-item active"><span class="nav-icon">📊</span> Dashboard</div>
+            <div class="nav-item" onclick="window.location.href='../cocina/pedidos.html'"><span class="nav-icon">🍽️</span> Pedidos</div>
+            <div class="nav-item" onclick="window.location.href='../cliente/menu.html'"><span class="nav-icon">📋</span> Menú</div>
+            <div class="nav-item" onclick="window.location.href='empleados.html'"><span class="nav-icon">👥</span> Empleados</div>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="logout-btn" onclick="cerrarSesion()"><span>🚪</span> Cerrar sesión</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1>Dashboard</h1>
+                <span class="date" id="currentDate"></span>
+            </div>
+            <div class="header-actions">
+                <span style="font-size:14px;color:var(--muted)" id="adminName"></span>
+                <button class="back-btn" onclick="window.location.href='dashboard.html'">🏠 Inicio</button>
+                <button class="logout-header-btn" onclick="cerrarSesion()">🚪 Cerrar sesión</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card" data-icon="👥"><div class="stat-label">Clientes</div><div class="stat-value" id="statClientes">—</div></div>
+            <div class="stat-card" data-icon="🍽️"><div class="stat-label">Pedidos Totales</div><div class="stat-value" id="statTotal">—</div></div>
+            <div class="stat-card" data-icon="⏳"><div class="stat-label">Pendientes</div><div class="stat-value" id="statPendientes">—</div></div>
+            <div class="stat-card highlight" data-icon="💰"><div class="stat-label">Ingresos</div><div class="stat-value" id="statIngresos">—</div></div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-header">
+                <h3 class="section-title">Pedidos Recientes</h3>
+                <button class="refresh-btn" onclick="cargarDatos()">🔄 Actualizar</button>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Fecha</th></tr>
+                </thead>
+                <tbody id="pedidosTable">
+                    <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script>
+    window.onload = () => {
+        document.getElementById("currentDate").textContent = new Date().toLocaleDateString("es-MX", {
+            weekday: "long", year: "numeric", month: "long", day: "numeric"
+        });
+        const nombre = localStorage.getItem("nombre");
+        if (nombre) document.getElementById("adminName").textContent = `👤 ${nombre}`;
+        cargarDatos();
+    };
+
+    async function cargarDatos() {
+        await Promise.all([cargarStats(), cargarPedidos()]);
+    }
+
+    async function cargarStats() {
+        try {
+            const res = await fetch("https://cocina-app-backend-production.up.railway.app/stats");
+            const data = await res.json();
+            document.getElementById("statClientes").textContent = data.clientes ?? "—";
+            document.getElementById("statTotal").textContent = data.pedidosTotales ?? "—";
+            document.getElementById("statPendientes").textContent = data.pedidosPendientes ?? "—";
+            document.getElementById("statIngresos").textContent = data.ingresos ? `$${data.ingresos}` : "$0";
+        } catch (e) {
+            console.warn("No se pudieron cargar las estadísticas");
+        }
+    }
+
+    async function cargarPedidos() {
+        try {
+            const res = await fetch("https://cocina-app-backend-production.up.railway.app/pedidos");
+            const pedidos = await res.json();
+            const tbody = document.getElementById("pedidosTable");
+            if (pedidos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">No hay pedidos aún</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = pedidos.slice(0, 10).map(p => `
+                <tr>
+                    <td><strong>#${p.id_pedido}</strong></td>
+                    <td>${p.cliente || "—"}</td>
+                    <td style="color:var(--primary);font-weight:700">$${p.total}</td>
+                    <td><span class="badge ${p.estado === 'terminado' ? 'badge-done' : 'badge-pending'}">${p.estado}</span></td>
+                    <td style="color:var(--muted);font-size:13px">${p.fecha ? new Date(p.fecha).toLocaleDateString("es-MX") : "—"}</td>
+                </tr>
+            `).join("");
+        } catch (e) {
+            document.getElementById("pedidosTable").innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted)">Error al cargar pedidos</td></tr>`;
+        }
+    }
+
+    function cerrarSesion() {
+        localStorage.clear();
+        window.location.href = "../Login/login.html";
+    }
+</script>
+</body>
+</html>

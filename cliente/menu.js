@@ -83,7 +83,7 @@ function renderProductos(productos) {
     for (var x = 0; x < productos.length; x++) {
         (function(p) {
             // FIX: parsear precio a entero desde el inicio
-            p.precio = parseInt(p.precio);
+            p.precio = Math.round(parseFloat(p.precio));
             var div = document.createElement("div");
             div.className = "product-card";
             var imgHTML = p.img
@@ -104,7 +104,7 @@ function renderProductos(productos) {
 
 function abrirModal(p) {
     // FIX: asegurar que el precio sea entero al abrir el modal
-    p.precio = parseInt(p.precio);
+    p.precio = Math.round(parseFloat(p.precio));
     productoActual = p;
     var ing = INGREDIENTES[p.nombre] || {base:[], extras:[]};
     ingActuales = ing.base.map(function(n) { return {nombre:n, activo:true}; });
@@ -164,7 +164,7 @@ function actualizarPrecio() {
         if (extrasActuales[i].activo) extra += extrasActuales[i].precio;
     }
     // FIX: usar parseInt para evitar concatenación de strings
-    var base = parseInt(productoActual.precio);
+    var base = Math.round(parseFloat(productoActual.precio));
     var txt = extra > 0
         ? "$" + base + " + $" + extra + " extras = $" + (base + extra)
         : "$" + base;
@@ -199,7 +199,7 @@ function agregarAlCarritoDesdeModal() {
     if (nota) partes.push(nota);
     var notaFinal = partes.join(" | ");
     // FIX: parseInt en precioFinal
-    var precioFinal = parseInt(productoActual.precio) + extraTotal;
+    var precioFinal = Math.round(parseFloat(productoActual.precio)) + extraTotal;
     var encontrado = false;
     for (var k = 0; k < carrito.length; k++) {
         if (carrito[k].id_producto === productoActual.id_producto && carrito[k].nota === notaFinal) {
@@ -213,7 +213,7 @@ function agregarAlCarritoDesdeModal() {
             id_producto: productoActual.id_producto,
             nombre: productoActual.nombre,
             precio: precioFinal,
-            precioBase: parseInt(productoActual.precio),
+            precioBase: Math.round(parseFloat(productoActual.precio)),
             extrasTotal: extraTotal,
             cantidad: 1,
             nota: notaFinal
@@ -240,7 +240,7 @@ function pintarCarrito() {
     var n = 0;
     for (var i = 0; i < carrito.length; i++) {
         // FIX: parseInt en acumulación del total
-        total += parseInt(carrito[i].precio) * carrito[i].cantidad;
+        total += Math.round(parseFloat(carrito[i].precio)) * carrito[i].cantidad;
         n += carrito[i].cantidad;
     }
     countEl.textContent = n;
@@ -256,7 +256,7 @@ function pintarCarrito() {
         html += '<div class="cart-item">';
         html += '<div class="cart-item-row"><span class="cart-item-name">' + it.nombre + '</span>';
         // FIX: parseInt en precio por item
-        html += '<span class="cart-item-price">$' + (parseInt(it.precio) * it.cantidad) + '</span></div>';
+        html += '<span class="cart-item-price">$' + (Math.round(parseFloat(it.precio)) * it.cantidad) + '</span></div>';
         if (it.extrasTotal > 0) html += '<div class="cart-item-note" style="color:#FF6B35">+$' + it.extrasTotal + ' en extras</div>';
         if (it.nota) html += '<div class="cart-item-note">' + it.nota + '</div>';
         html += '<div class="cart-item-qty">';
@@ -282,7 +282,7 @@ function pintarCarrito() {
 
     totalDiv.style.display = "flex";
     // FIX: parseInt en total final
-    totalSpan.textContent = "$" + parseInt(total);
+    totalSpan.textContent = "$" + Math.round(parseFloat(total));
     btn.disabled = false;
 }
 

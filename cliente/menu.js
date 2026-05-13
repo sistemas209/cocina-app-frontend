@@ -48,16 +48,12 @@ const productosDemo = [
     {id_producto:6,nombre:"Agua Mineral",descripcion:"Agua natural o mineral 500ml",precio:20,img:"https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&q=80"}
 ];
 
-// ─── FIX PRINCIPAL: addEventListener en lugar de onclick inline ───────────────
-// Esto evita cualquier conflicto con el onclick del HTML y garantiza que
-// irAPago() sea la ÚNICA función asociada al botón.
 window.addEventListener("DOMContentLoaded", function() {
     document.getElementById("orderBtn").addEventListener("click", function(e) {
         e.stopPropagation();
         irAPago();
     });
 });
-// ─────────────────────────────────────────────────────────────────────────────
 
 window.onload = function() {
     var nombre = localStorage.getItem("nombre");
@@ -86,6 +82,8 @@ function renderProductos(productos) {
     grid.innerHTML = "";
     for (var x = 0; x < productos.length; x++) {
         (function(p) {
+            // FIX: parsear precio a entero desde el inicio
+            p.precio = parseInt(p.precio);
             var div = document.createElement("div");
             div.className = "product-card";
             var imgHTML = p.img
@@ -105,6 +103,8 @@ function renderProductos(productos) {
 }
 
 function abrirModal(p) {
+    // FIX: asegurar que el precio sea entero al abrir el modal
+    p.precio = parseInt(p.precio);
     productoActual = p;
     var ing = INGREDIENTES[p.nombre] || {base:[], extras:[]};
     ingActuales = ing.base.map(function(n) { return {nombre:n, activo:true}; });
@@ -163,9 +163,11 @@ function actualizarPrecio() {
     for (var i = 0; i < extrasActuales.length; i++) {
         if (extrasActuales[i].activo) extra += extrasActuales[i].precio;
     }
+    // FIX: usar parseInt para evitar concatenación de strings
+    var base = parseInt(productoActual.precio);
     var txt = extra > 0
-        ? "$" + productoActual.precio + " + $" + extra + " extras = $" + (productoActual.precio + extra)
-        : "$" + productoActual.precio;
+        ? "$" + base + " + $" + extra + " extras = $" + (base + extra)
+        : "$" + base;
     document.getElementById("modalPrice").textContent = txt;
 }
 
@@ -196,7 +198,8 @@ function agregarAlCarritoDesdeModal() {
     }
     if (nota) partes.push(nota);
     var notaFinal = partes.join(" | ");
-    var precioFinal = productoActual.precio + extraTotal;
+    // FIX: parseInt en precioFinal
+    var precioFinal = parseInt(productoActual.precio) + extraTotal;
     var encontrado = false;
     for (var k = 0; k < carrito.length; k++) {
         if (carrito[k].id_producto === productoActual.id_producto && carrito[k].nota === notaFinal) {
@@ -210,7 +213,7 @@ function agregarAlCarritoDesdeModal() {
             id_producto: productoActual.id_producto,
             nombre: productoActual.nombre,
             precio: precioFinal,
-            precioBase: productoActual.precio,
+            precioBase: parseInt(productoActual.precio),
             extrasTotal: extraTotal,
             cantidad: 1,
             nota: notaFinal
@@ -236,7 +239,8 @@ function pintarCarrito() {
     var total = 0;
     var n = 0;
     for (var i = 0; i < carrito.length; i++) {
-        total += carrito[i].precio * carrito[i].cantidad;
+        // FIX: parseInt en acumulación del total
+        total += parseInt(carrito[i].precio) * carrito[i].cantidad;
         n += carrito[i].cantidad;
     }
     countEl.textContent = n;
@@ -251,11 +255,11 @@ function pintarCarrito() {
         var it = carrito[j];
         html += '<div class="cart-item">';
         html += '<div class="cart-item-row"><span class="cart-item-name">' + it.nombre + '</span>';
-        html += '<span class="cart-item-price">$' + (it.precio * it.cantidad) + '</span></div>';
+        // FIX: parseInt en precio por item
+        html += '<span class="cart-item-price">$' + (parseInt(it.precio) * it.cantidad) + '</span></div>';
         if (it.extrasTotal > 0) html += '<div class="cart-item-note" style="color:#FF6B35">+$' + it.extrasTotal + ' en extras</div>';
         if (it.nota) html += '<div class="cart-item-note">' + it.nota + '</div>';
         html += '<div class="cart-item-qty">';
-        // FIX: usamos data-index en lugar de onclick inline para evitar conflictos
         html += '<button class="qty-btn qty-minus" data-index="' + j + '">-</button>';
         html += '<span>' + it.cantidad + '</span>';
         html += '<button class="qty-btn qty-plus" data-index="' + j + '">+</button>';
@@ -263,7 +267,6 @@ function pintarCarrito() {
     }
     items.innerHTML = html;
 
-    // Asignar eventos a los botones de cantidad via addEventListener
     items.querySelectorAll(".qty-minus").forEach(function(btn) {
         btn.addEventListener("click", function(e) {
             e.stopPropagation();
@@ -278,7 +281,8 @@ function pintarCarrito() {
     });
 
     totalDiv.style.display = "flex";
-    totalSpan.textContent = "$" + total;
+    // FIX: parseInt en total final
+    totalSpan.textContent = "$" + parseInt(total);
     btn.disabled = false;
 }
 

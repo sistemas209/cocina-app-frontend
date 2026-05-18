@@ -354,6 +354,52 @@
         }
 
         .order-card.new-order { animation: slideIn 0.3s ease, flashNew 1s ease 0.3s; }
+
+        /* ── Edicion de total (solo admin) ── */
+        .edit-total-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-top: 1px solid var(--border);
+            background: rgba(255,107,53,0.05);
+        }
+        .edit-total-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+        .edit-total-input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 6px 10px;
+            text-align: center;
+            width: 90px;
+        }
+        .edit-total-input:focus { outline: none; border-color: var(--accent); }
+        .edit-total-btn {
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .edit-total-btn:hover { background: #e85520; }
     </style>
 </head>
 <body>
@@ -469,6 +515,22 @@
                 `).join("")
                 : `<div class="item-row"><span class="item-name" style="color:var(--muted)">Sin detalle</span></div>`;
 
+            // Fila de edicion de total — solo visible para ADMIN
+            const esAdmin = localStorage.getItem("rol") === "ADMIN";
+            const editTotalHTML = esAdmin ? `
+                <div class="edit-total-row">
+                    <span class="edit-total-label">✏️ Total</span>
+                    <input type="number" class="edit-total-input"
+                        id="totalInput-${pedido.id_pedido}"
+                        placeholder="$${Math.round(parseFloat(pedido.total))}"
+                        min="0" step="1">
+                    <button class="edit-total-btn"
+                        onclick="actualizarTotal(${pedido.id_pedido})">
+                        Guardar
+                    </button>
+                </div>
+            ` : "";
+
             return `
                 <div class="order-card normal" id="card-${pedido.id_pedido}">
                     <div class="card-top-bar"></div>
@@ -481,8 +543,9 @@
                         <div class="items-title">Comanda</div>
                         ${itemsHTML}
                     </div>
+                    ${editTotalHTML}
                     <div class="card-footer">
-                        <span class="order-total">$${pedido.total}</span>
+                        <span class="order-total" id="totalDisplay-${pedido.id_pedido}">$${Math.round(parseFloat(pedido.total))}</span>
                         <button class="done-btn" onclick="marcarListo(${pedido.id_pedido})">
                             ✓ Listo
                         </button>
@@ -563,6 +626,38 @@
             osc.start();
             osc.stop(ctx.currentTime + 0.2);
         } catch(e) {}
+    }
+
+    async function actualizarTotal(id) {
+        const input = document.getElementById(`totalInput-${id}`);
+        const nuevoTotal = parseFloat(input.value);
+
+        if (!nuevoTotal || nuevoTotal <= 0) {
+            showToast("❌ Ingresa un total válido mayor a 0");
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API}/pedido/${id}/total`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ total: nuevoTotal })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                // Actualizar el total visible en la tarjeta sin recargar
+                document.getElementById(`totalDisplay-${id}`).textContent = `$${Math.round(nuevoTotal)}`;
+                input.value = "";
+                input.placeholder = `$${Math.round(nuevoTotal)}`;
+                showToast(`✅ Total actualizado a $${Math.round(nuevoTotal)}`);
+            } else {
+                showToast("❌ " + (data.error || "Error al actualizar"));
+            }
+        } catch (error) {
+            console.error(error);
+            showToast("❌ Error de conexión");
+        }
     }
 
     function regresarAdmin() {

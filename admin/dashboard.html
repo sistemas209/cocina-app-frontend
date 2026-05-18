@@ -43,12 +43,38 @@
         .refresh-btn:hover { background: #ffe4d8; border-color: var(--primary); }
         table { width: 100%; border-collapse: collapse; }
         th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-        td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid #f3f4f6; }
+        td { padding: 14px 12px; font-size: 14px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
         tr:last-child td { border: none; }
         tr:hover td { background: #fafafa; }
         .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
         .badge-pending { background: #fff3cd; color: #92400e; }
         .badge-done { background: #d1fae5; color: #065f46; }
+        .badge-active { background: #d1fae5; color: #065f46; }
+        .badge-inactive { background: #fee2e2; color: #991b1b; }
+
+        /* ── Gestión de menú ── */
+        .price-input { width: 90px; padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif; text-align: center; }
+        .price-input:focus { outline: none; border-color: var(--primary); }
+        .discount-input { width: 70px; padding: 6px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-family: 'DM Sans', sans-serif; text-align: center; }
+        .discount-input:focus { outline: none; border-color: #7F77DD; }
+        .action-btn { padding: 6px 12px; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .btn-save { background: var(--primary); color: white; }
+        .btn-save:hover { background: #e85520; }
+        .btn-discount { background: #7F77DD; color: white; }
+        .btn-discount:hover { background: #6b63c4; }
+        .btn-toggle-on  { background: #d1fae5; color: #065f46; }
+        .btn-toggle-on:hover  { background: #6ee7b7; }
+        .btn-toggle-off { background: #fee2e2; color: #991b1b; }
+        .btn-toggle-off:hover { background: #fca5a5; }
+        .emoji-cell { font-size: 24px; text-align: center; }
+        .precio-actual { font-weight: 700; color: var(--primary); font-size: 15px; }
+
+        /* ── Toast ── */
+        .toast { position: fixed; bottom: 24px; right: 24px; background: var(--dark); color: white; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 500; opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 9999; pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: #065f46; }
+        .toast.error   { background: #991b1b; }
+
         @media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 20px; } .stats-grid { grid-template-columns: 1fr 1fr; } }
     </style>
@@ -81,6 +107,7 @@
             </div>
         </div>
 
+        <!-- ESTADÍSTICAS -->
         <div class="stats-grid">
             <div class="stat-card" data-icon="👥"><div class="stat-label">Clientes</div><div class="stat-value" id="statClientes">—</div></div>
             <div class="stat-card" data-icon="🍽️"><div class="stat-label">Pedidos Totales</div><div class="stat-value" id="statTotal">—</div></div>
@@ -88,6 +115,34 @@
             <div class="stat-card highlight" data-icon="💰"><div class="stat-label">Ingresos</div><div class="stat-value" id="statIngresos">—</div></div>
         </div>
 
+        <!-- GESTIÓN DE MENÚ -->
+        <div class="section-card">
+            <div class="section-header">
+                <h3 class="section-title">🏷️ Gestión de Menú</h3>
+                <button class="refresh-btn" onclick="cargarProductos()">🔄 Actualizar</button>
+            </div>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+                Modifica precios directamente o aplica un descuento por porcentaje. También puedes activar o desactivar productos del menú.
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:40px"></th>
+                        <th>Producto</th>
+                        <th>Precio actual</th>
+                        <th>Nuevo precio</th>
+                        <th>Descuento %</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="menuTable">
+                    <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">Cargando productos...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PEDIDOS RECIENTES -->
         <div class="section-card">
             <div class="section-header">
                 <h3 class="section-title">Pedidos Recientes</h3>
@@ -105,7 +160,11 @@
     </main>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
+    const API = "https://cocina-app-backend-production.up.railway.app";
+
     window.onload = () => {
         document.getElementById("currentDate").textContent = new Date().toLocaleDateString("es-MX", {
             weekday: "long", year: "numeric", month: "long", day: "numeric"
@@ -113,15 +172,25 @@
         const nombre = localStorage.getItem("nombre");
         if (nombre) document.getElementById("adminName").textContent = `👤 ${nombre}`;
         cargarDatos();
+        cargarProductos();
     };
 
+    // ── Toast ──────────────────────────────────────────────
+    function showToast(msg, type = "success") {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = `toast show ${type}`;
+        setTimeout(() => { t.className = "toast"; }, 3000);
+    }
+
+    // ── Stats y pedidos ────────────────────────────────────
     async function cargarDatos() {
         await Promise.all([cargarStats(), cargarPedidos()]);
     }
 
     async function cargarStats() {
         try {
-            const res = await fetch("https://cocina-app-backend-production.up.railway.app/stats");
+            const res = await fetch(`${API}/stats`);
             const data = await res.json();
             document.getElementById("statClientes").textContent = data.clientes ?? "—";
             document.getElementById("statTotal").textContent = data.pedidosTotales ?? "—";
@@ -134,7 +203,7 @@
 
     async function cargarPedidos() {
         try {
-            const res = await fetch("https://cocina-app-backend-production.up.railway.app/pedidos");
+            const res = await fetch(`${API}/pedidos`);
             const pedidos = await res.json();
             const tbody = document.getElementById("pedidosTable");
             if (pedidos.length === 0) {
@@ -152,6 +221,174 @@
             `).join("");
         } catch (e) {
             document.getElementById("pedidosTable").innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted)">Error al cargar pedidos</td></tr>`;
+        }
+    }
+
+    // ── Gestión de menú ────────────────────────────────────
+    async function cargarProductos() {
+        try {
+            const res = await fetch(`${API}/admin/productos`);
+            const productos = await res.json();
+            const tbody = document.getElementById("menuTable");
+
+            if (productos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">No hay productos</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = productos.map(p => `
+                <tr id="row-${p.id_producto}">
+                    <td class="emoji-cell">${p.emoji || "🍽️"}</td>
+                    <td>
+                        <div style="font-weight:600;font-size:14px">${p.nombre}</div>
+                        <div style="font-size:12px;color:var(--muted)">${p.descripcion || ""}</div>
+                    </td>
+                    <td>
+                        <span class="precio-actual" id="precio-${p.id_producto}">$${Math.round(parseFloat(p.precio))}</span>
+                    </td>
+                    <td>
+                        <input type="number" class="price-input" id="nuevoPrecio-${p.id_producto}"
+                            placeholder="${Math.round(parseFloat(p.precio))}" min="1" step="1">
+                    </td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <input type="number" class="discount-input" id="descuento-${p.id_producto}"
+                                placeholder="0" min="0" max="100" step="1">
+                            <span style="font-size:12px;color:var(--muted)">%</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge ${p.disponible ? 'badge-active' : 'badge-inactive'}">
+                            ${p.disponible ? 'Activo' : 'Inactivo'}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button class="action-btn btn-save"
+                                onclick="actualizarPrecio(${p.id_producto})">
+                                💾 Precio
+                            </button>
+                            <button class="action-btn btn-discount"
+                                onclick="aplicarDescuento(${p.id_producto})">
+                                🏷️ Desc.
+                            </button>
+                            <button class="action-btn ${p.disponible ? 'btn-toggle-off' : 'btn-toggle-on'}"
+                                id="toggleBtn-${p.id_producto}"
+                                onclick="toggleDisponible(${p.id_producto}, ${p.disponible})">
+                                ${p.disponible ? '🔴 Desactivar' : '🟢 Activar'}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("");
+        } catch (e) {
+            document.getElementById("menuTable").innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted)">Error al cargar productos</td></tr>`;
+        }
+    }
+
+    async function actualizarPrecio(id) {
+        const input = document.getElementById(`nuevoPrecio-${id}`);
+        const precio = parseFloat(input.value);
+
+        if (!precio || precio <= 0) {
+            showToast("Ingresa un precio válido mayor a 0", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API}/admin/producto/${id}/precio`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ precio })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById(`precio-${id}`).textContent = `$${Math.round(precio)}`;
+                input.value = "";
+                input.placeholder = Math.round(precio);
+                showToast(`✅ Precio actualizado a $${Math.round(precio)}`, "success");
+            } else {
+                showToast(data.error || "Error al actualizar precio", "error");
+            }
+        } catch (e) {
+            showToast("Error de conexión con el servidor", "error");
+        }
+    }
+
+    async function aplicarDescuento(id) {
+        const input = document.getElementById(`descuento-${id}`);
+        const descuento = parseFloat(input.value);
+
+        if (descuento === undefined || descuento === null || input.value === "" || descuento < 0 || descuento > 100) {
+            showToast("Ingresa un descuento válido entre 0 y 100", "error");
+            return;
+        }
+
+        if (descuento === 0) {
+            showToast("El descuento debe ser mayor a 0%", "error");
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API}/admin/producto/${id}/descuento`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ descuento })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById(`precio-${id}`).textContent = `$${data.precioNuevo}`;
+                const pInput = document.getElementById(`nuevoPrecio-${id}`);
+                pInput.placeholder = data.precioNuevo;
+                input.value = "";
+                showToast(`🏷️ Descuento de ${descuento}% aplicado — Precio: $${data.precioAnterior} → $${data.precioNuevo}`, "success");
+            } else {
+                showToast(data.error || "Error al aplicar descuento", "error");
+            }
+        } catch (e) {
+            showToast("Error de conexión con el servidor", "error");
+        }
+    }
+
+    async function toggleDisponible(id, disponibleActual) {
+        const nuevoEstado = disponibleActual ? 0 : 1;
+
+        try {
+            const res = await fetch(`${API}/admin/producto/${id}/disponibilidad`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ disponible: nuevoEstado })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                // Actualizar badge y botón sin recargar toda la tabla
+                const row = document.getElementById(`row-${id}`);
+                const badge = row.querySelector(".badge");
+                const btn = document.getElementById(`toggleBtn-${id}`);
+
+                if (nuevoEstado === 1) {
+                    badge.className = "badge badge-active";
+                    badge.textContent = "Activo";
+                    btn.className = "action-btn btn-toggle-off";
+                    btn.textContent = "🔴 Desactivar";
+                    btn.onclick = () => toggleDisponible(id, 1);
+                } else {
+                    badge.className = "badge badge-inactive";
+                    badge.textContent = "Inactivo";
+                    btn.className = "action-btn btn-toggle-on";
+                    btn.textContent = "🟢 Activar";
+                    btn.onclick = () => toggleDisponible(id, 0);
+                }
+
+                showToast(data.mensaje, "success");
+            } else {
+                showToast(data.error || "Error al cambiar estado", "error");
+            }
+        } catch (e) {
+            showToast("Error de conexión con el servidor", "error");
         }
     }
 

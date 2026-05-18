@@ -55,6 +55,26 @@ window.addEventListener("DOMContentLoaded", function() {
     });
 });
 
+// ── Carrito persistente por usuario ──────────────────────────
+// Usa una key única por usuario para que al cerrar sesión
+// e iniciar con otra cuenta no quede el carrito anterior.
+function getCarritoKey() {
+    var id = localStorage.getItem("id_cliente") || localStorage.getItem("correo") || "guest";
+    return "carrito_" + id;
+}
+
+function guardarCarrito() {
+    localStorage.setItem(getCarritoKey(), JSON.stringify(carrito));
+}
+
+function recuperarCarrito() {
+    var guardado = localStorage.getItem(getCarritoKey());
+    if (guardado) {
+        try { carrito = JSON.parse(guardado); } catch(e) { carrito = []; }
+    }
+}
+// ─────────────────────────────────────────────────────────────
+
 window.onload = function() {
     var nombre = localStorage.getItem("nombre");
     if (nombre) document.getElementById("welcomeMsg").textContent = "Hola, " + nombre.split(" ")[0];
@@ -62,10 +82,15 @@ window.onload = function() {
         document.getElementById("btnAdmin").style.display = "inline-flex";
         document.getElementById("btnLogout").style.display = "inline-flex";
     }
+    // Recuperar carrito del usuario actual al cargar la página
+    recuperarCarrito();
+    if (carrito.length > 0) pintarCarrito();
     cargarMenu();
 };
 
 function cerrarSesion() {
+    // Limpiar carrito del usuario antes de cerrar sesión
+    localStorage.removeItem(getCarritoKey());
     localStorage.clear();
     window.location.href = "../Login/login.html";
 }
@@ -248,6 +273,7 @@ function pintarCarrito() {
         items.innerHTML = '<p class="cart-empty">Tu carrito está vacío</p>';
         totalDiv.style.display = "none";
         btn.disabled = true;
+        guardarCarrito(); // limpiar también en localStorage
         return;
     }
     var html = "";
@@ -284,12 +310,16 @@ function pintarCarrito() {
     // FIX: parseInt en total final
     totalSpan.textContent = "$" + Math.round(parseFloat(total));
     btn.disabled = false;
+    // Guardar carrito en localStorage cada vez que cambia
+    guardarCarrito();
 }
 
 function irAPago() {
     if (carrito.length === 0) return;
     cerrarModal();
     sessionStorage.setItem("carritoCheckout", JSON.stringify(carrito));
+    // Limpiar carrito guardado al proceder al pago
+    localStorage.removeItem(getCarritoKey());
     window.location.href = "pago.html";
 }
 
